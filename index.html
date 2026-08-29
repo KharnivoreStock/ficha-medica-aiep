@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ficha Médica</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; color: #333; margin: 0; padding: 20px; }
+        main { max-width: 800px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1, h2 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        label { font-weight: bold; margin-bottom: 5px; font-size: 0.9em; }
+        input, select, textarea { padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 1em; }
+        input:invalid { border-color: #e74c3c; }
+        .button-group { display: flex; gap: 10px; margin-top: 20px; }
+        button { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: white; }
+        .btn-guardar { background-color: #2ecc71; }
+        .btn-limpiar { background-color: #f1c40f; color: #333; }
+        .btn-cerrar { background-color: #e74c3c; }
+        .btn-buscar { background-color: #3498db; }
+        .search-section { margin-top: 40px; background: #ecf0f1; padding: 20px; border-radius: 8px; }
+        .search-results { margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #bdc3c7; padding: 10px; text-align: left; }
+        th { background-color: #3498db; color: white; }
+    </style>
+</head>
+<body>
+
+<main>
+    <h1>Ingreso de Ficha Médica</h1>
+    
+    <form id="fichaForm">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="rut">RUT (Ej: 12345678-9)</label>
+                <input type="text" id="rut" name="rut" required pattern="^[0-9]+-[0-9kK]{1}$" title="Ingrese RUT sin puntos y con guión">
+            </div>
+            <div class="form-group">
+                <label for="nombres">Nombres</label>
+                <input type="text" id="nombres" name="nombres" required minlength="2">
+            </div>
+            <div class="form-group">
+                <label for="apellidos">Apellidos</label>
+                <input type="text" id="apellidos" name="apellidos" required minlength="2">
+            </div>
+            <div class="form-group">
+                <label for="fecha_nacimiento">Fecha de Nacimiento</label>
+                <input type="date" id="fecha_nacimiento" name="fecha_nacimiento" required>
+            </div>
+            <div class="form-group">
+                <label for="estado_civil">Estado Civil</label>
+                <select id="estado_civil" name="estado_civil" required>
+                    <option value="">Seleccione...</option>
+                    <option value="Soltero/a">Soltero/a</option>
+                    <option value="Casado/a">Casado/a</option>
+                    <option value="Divorciado/a">Divorciado/a</option>
+                    <option value="Viudo/a">Viudo/a</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="telefono">Teléfono</label>
+                <input type="tel" id="telefono" name="telefono" required pattern="[0-9]{8,12}" title="Ingrese solo números">
+            </div>
+            <div class="form-group full-width">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required>
+            </div>
+            <div class="form-group full-width">
+                <label for="direccion">Dirección</label>
+                <input type="text" id="direccion" name="direccion" required>
+            </div>
+            <div class="form-group full-width">
+                <label for="ciudad">Ciudad</label>
+                <input type="text" id="ciudad" name="ciudad" required>
+            </div>
+            <div class="form-group full-width">
+                <label for="comentarios">Comentarios</label>
+                <textarea id="comentarios" name="comentarios" rows="3"></textarea>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button type="submit" class="btn-guardar">Guardar</button>
+            <button type="reset" class="btn-limpiar">Limpiar</button>
+            <button type="button" class="btn-cerrar" onclick="cerrarFormulario()">Cerrar</button>
+        </div>
+    </form>
+
+    <div class="search-section">
+        <h2>Buscar Usuarios</h2>
+        <div class="form-group">
+            <label for="buscarApellido">Buscar por Apellido</label>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="buscarApellido" placeholder="Ingrese apellido a buscar">
+                <button type="button" class="btn-buscar" onclick="buscarPorApellido()">Buscar</button>
+            </div>
+        </div>
+        <div id="resultadoBusqueda" class="search-results"></div>
+    </div>
+</main>
+
+<script>
+    // Inicializar base de datos local
+    let baseDatosMedica = JSON.parse(localStorage.getItem('fichasMedicas')) || [];
+
+    // Validar y Guardar Registro
+    document.getElementById('fichaForm').addEventListener('submit', function(e) {
+        e.preventDefault(); // Evita recargar la página
+
+        const paciente = {
+            rut: document.getElementById('rut').value.trim().toUpperCase(),
+            nombres: document.getElementById('nombres').value.trim(),
+            apellidos: document.getElementById('apellidos').value.trim(),
+            fecha_nacimiento: document.getElementById('fecha_nacimiento').value,
+            estado_civil: document.getElementById('estado_civil').value,
+            telefono: document.getElementById('telefono').value,
+            email: document.getElementById('email').value.trim(),
+            direccion: document.getElementById('direccion').value.trim(),
+            ciudad: document.getElementById('ciudad').value.trim(),
+            comentarios: document.getElementById('comentarios').value.trim()
+        };
+
+        // Verificar si el RUT ya existe
+        const indiceExistente = baseDatosMedica.findIndex(p => p.rut === paciente.rut);
+
+        if (indiceExistente !== -1) {
+            const confirmar = confirm('El registro con este RUT ya existe. ¿Desea sobrescribir la ficha médica?');
+            if (confirmar) {
+                baseDatosMedica[indiceExistente] = paciente;
+                guardarEnStorage();
+                alert('Registro actualizado exitosamente.');
+            }
+        } else {
+            baseDatosMedica.push(paciente);
+            guardarEnStorage();
+            alert('Nuevo registro guardado exitosamente.');
+        }
+        
+        this.reset(); // Limpia el formulario tras guardar
+    });
+
+    function guardarEnStorage() {
+        localStorage.setItem('fichasMedicas', JSON.stringify(baseDatosMedica));
+    }
+
+    // Buscar por Apellido
+    function buscarPorApellido() {
+        const termino = document.getElementById('buscarApellido').value.trim().toLowerCase();
+        const resultadosContenedor = document.getElementById('resultadoBusqueda');
+        
+        if (termino === '') {
+            resultadosContenedor.innerHTML = '<p style="color: red;">Ingrese un apellido para buscar.</p>';
+            return;
+        }
+
+        const resultados = baseDatosMedica.filter(p => p.apellidos.toLowerCase().includes(termino));
+
+        if (resultados.length > 0) {
+            let tablaHtml = '<table><tr><th>RUT</th><th>Nombres</th><th>Apellidos</th><th>Teléfono</th></tr>';
+            resultados.forEach(p => {
+                tablaHtml += `<tr><td>${p.rut}</td><td>${p.nombres}</td><td>${p.apellidos}</td><td>${p.telefono}</td></tr>`;
+            });
+            tablaHtml += '</table>';
+            resultadosContenedor.innerHTML = tablaHtml;
+        } else {
+            resultadosContenedor.innerHTML = '<p>No se encontraron registros con ese apellido.</p>';
+        }
+    }
+
+    // Función Cerrar
+    function cerrarFormulario() {
+        const confirmar = confirm('¿Está seguro que desea cerrar la aplicación?');
+        if (confirmar) {
+            document.body.innerHTML = '<h2 style="text-align:center; margin-top:20%">Aplicación cerrada. Actualice la página para volver a abrir.</h2>';
+        }
+    }
+</script>
+
+</body>
+</html>
